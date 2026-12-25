@@ -7,7 +7,9 @@ import { toDateTimeInputValue, parseDateTimeInput, formatByCountry } from '../..
 import { transferEnds, checkTransfer } from '../../lib/money'
 import BottomSheet from '../ui/BottomSheet'
 
-export default function TransferForm({ onClose, initial }) {
+// `extra`: fields added to a NEW transfer only, such as the family member it
+// was logged for on the Tax tab.
+export default function TransferForm({ onClose, initial, extra = null }) {
   const save = useQueuedSave()
   const { settings } = useSettings()
   const allAccounts = settings?.accounts || []
@@ -76,7 +78,7 @@ export default function TransferForm({ onClose, initial }) {
         [
           initial?.id
             ? { op: 'update', name: 'transfers', id: initial.id, data: payload }
-            : { op: 'set', name: 'transfers', data: payload },
+            : { op: 'set', name: 'transfers', data: { ...payload, ...extra } },
         ],
         { label: `${formatByCountry(sent, fromCountry)} transfer` }
       )

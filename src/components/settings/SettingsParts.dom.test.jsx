@@ -44,7 +44,7 @@ describe('choosing what the menu shows', () => {
   })
 
   it('takes hidden pages out of the menu but never Settings', () => {
-    state.settings = { hiddenMenu: ['/transfers', '/house', '/commute', '/friends', '/review', '/trips', '/settings'] }
+    state.settings = { hiddenMenu: ['/transfers', '/house', '/commute', '/friends', '/review', '/tax', '/trips', '/settings'] }
     renderPage(<MoreSheet onClose={() => {}} />)
     expect(screen.queryByRole('link', { name: /Trips/ })).toBeNull()
     expect(screen.queryByText('Money')).toBeNull()

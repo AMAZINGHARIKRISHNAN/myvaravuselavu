@@ -105,6 +105,16 @@ describe('which transfers count', () => {
     expect(sentFor('dad', transfers, 2026).total).toBe(400_000)
   })
 
+  it('does not count money that did not leave Japan in yen', () => {
+    expect(transferCount(sent({ notFromJapan: true }), 'dad', 2026).reason).toMatch(/not sent from japan/i)
+  })
+
+  it('does not count a transfer marked as not family support', () => {
+    const c = transferCount(sent({ taxIgnore: true }), 'dad', 2026)
+    expect(c.counts).toBe(false)
+    expect(c.reason).toMatch(/not family support/i)
+  })
+
   it('never counts cash, a missing route, or a plan', () => {
     expect(transferCount(sent({ route: 'cash' }), 'dad', 2026).counts).toBe(false)
     expect(transferCount(sent({ route: undefined }), 'dad', 2026).reason).toMatch(/route not set/i)

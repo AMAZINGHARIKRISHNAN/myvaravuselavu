@@ -1,6 +1,6 @@
 import {
   Banknote, Briefcase, Bus, Calculator, ChartPie, ClipboardCheck, History,
-  Building2, House, ImagePlus, LineChart, NotebookPen, Plane, ReceiptText, ScanLine, Send,
+  Building2, House, ImagePlus, Landmark, LineChart, NotebookPen, Plane, ReceiptText, ScanLine, Send,
   Settings, ShoppingBag, Users, UsersRound, Wallet,
 } from 'lucide-react'
 
@@ -56,6 +56,7 @@ export const GROUPS = [
     { to: '/commute', label: 'Work', hint: 'Commute, claims and payslips', Icon: Briefcase },
     { to: '/friends', label: 'People', hint: 'Friends and shared household splits', Icon: Users },
     { to: '/review', label: 'Month end', hint: 'Review, reconcile and close the month', Icon: ClipboardCheck },
+    { to: '/tax', label: 'Tax', hint: 'Family support, documents and deadlines', Icon: Landmark },
   ] },
   { title: 'Tools', items: [
     { to: '/shopping', label: 'Shopping', hint: 'Orders, returns and refunds', Icon: ShoppingBag },

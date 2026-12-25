@@ -29,6 +29,21 @@ export async function fetchCollectionOnce(uid, name) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
+// Whether the tax vault already exists, asked of the SERVER: the phone's copy
+// can look empty offline, and making a second vault would lock away every
+// encrypted record. Throws when the server cannot be reached.
+export async function vaultExistsOnServer(uid) {
+  const snap = await getDocFromServer(userDoc(uid, 'taxVault', 'main'))
+  return snap.exists()
+}
+
+// Named documents, read once. For the pieces of one encrypted tax document,
+// whose ids are known, so the collection itself is never downloaded.
+export async function fetchDocsOnce(uid, name, ids) {
+  const snaps = await Promise.all(ids.map((id) => getDoc(userDoc(uid, name, id))))
+  return snaps.filter((s) => s.exists()).map((s) => ({ id: s.id, ...s.data() }))
+}
+
 // ---- Generic collection helpers (income, expenses, transfers) ----
 
 // One live query per collection, newest first. Date windows are applied by the

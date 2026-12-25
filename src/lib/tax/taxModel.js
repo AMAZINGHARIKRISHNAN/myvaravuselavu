@@ -96,7 +96,18 @@ export function transferTaxFields(input) {
   if (input?.receiptChecks && typeof input.receiptChecks === 'object') {
     out.receiptChecks = Object.fromEntries(['myName', 'receiverName', 'date', 'amount'].map((k) => [k, input.receiptChecks[k] === true]))
   }
+  if (input?.taxIgnore === true) out.taxIgnore = true
   return out
+}
+
+export const TRANSFER_TAX_KEYS = ['taxPersonId', 'route', 'taxOfficeConfirmed', 'feeOnReceipt', 'purpose', 'receiptFileId', 'translationFileId', 'receivedOn', 'receiptChecks', 'taxIgnore']
+
+// Every tax field for an update: kept values, and null for anything cleared,
+// so unticking "Tax office confirmed" really removes it. Nothing else on the
+// transfer is touched.
+export function transferTaxUpdate(input) {
+  const kept = transferTaxFields(input)
+  return Object.fromEntries(TRANSFER_TAX_KEYS.map((k) => [k, kept[k] ?? null]))
 }
 
 // Numbers that must never be stored: My Number and Aadhaar (12 digits), PAN,

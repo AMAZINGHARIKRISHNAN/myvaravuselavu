@@ -11,7 +11,10 @@
 //   feeOnReceipt        true when the receipt itself shows the fee
 //   receiptFileId, translationFileId, purpose, receivedOn
 //   receiptChecks       { myName, receiverName, date, amount }
-// `date` is the day it was SENT, which decides the year.
+//   taxIgnore           true for a transfer that is not family support
+// `date` is the day it was SENT, which decides the year. The caller marks
+// `notFromJapan` on transfers that were not yen leaving Japan (lib/money
+// transferKind), so rupees moved inside India never count.
 
 export const ROUTES = {
   direct: { label: 'Direct from Japan (bank or registered transfer service)', counts: 'always' },
@@ -102,6 +105,8 @@ export function transferCount(t, personId, year) {
   const no = (reason) => ({ amount: 0, counts: false, reason })
   if (!t || t.taxPersonId !== personId) return no('For someone else')
   if (t.planned) return no('Planned, not sent yet')
+  if (t.notFromJapan) return no('Not sent from Japan in yen')
+  if (t.taxIgnore) return no('Marked as not family support')
   const y = sentYear(t)
   if (y !== year) return no(y ? `Sent in ${y}` : 'No date sent')
   const route = routeInfo(t)
