@@ -1,5 +1,5 @@
 import {
-  Banknote, Briefcase, Bus, Calculator, ChartPie, ClipboardCheck, History,
+  Banknote, Briefcase, Bus, Calculator, FileSpreadsheet, ChartPie, ClipboardCheck, History,
   Building2, House, ImagePlus, Landmark, LineChart, NotebookPen, Plane, ReceiptText, ScanLine, Send,
   Settings, ShoppingBag, Users, UsersRound, Wallet,
 } from 'lucide-react'
@@ -11,6 +11,7 @@ export const SECTIONS = [
     { to: '/balances', label: 'Accounts', Icon: Wallet },
     { to: '/cash', label: 'Cash', Icon: Banknote },
     { to: '/import', label: 'Import', Icon: ImagePlus },
+    { to: '/bank-import', label: 'Bank file', Icon: FileSpreadsheet },
   ] },
   { label: 'Reports', items: [
     { to: '/charts', label: 'Spending & savings', Icon: ChartPie },

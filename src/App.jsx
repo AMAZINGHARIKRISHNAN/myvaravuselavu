@@ -35,6 +35,7 @@ const Settings = lazyWithRetry(() => import('./pages/Settings'))
 const Payslips = lazyWithRetry(() => import('./pages/Payslips'))
 const House = lazyWithRetry(() => import('./pages/House'))
 const Tax = lazyWithRetry(() => import('./pages/Tax'))
+const BankImport = lazyWithRetry(() => import('./pages/BankImport'))
 const ImportScreenshots = lazyWithRetry(() => import('./pages/ImportScreenshots'))
 const QuickAddLink = lazyWithRetry(() => import('./pages/QuickAddLink'))
 
@@ -112,6 +113,7 @@ function App() {
                   <Route path="/payslips" element={<Page name="Payslips"><Payslips /></Page>} />
                   <Route path="/house" element={<Page name="House"><House /></Page>} />
                   <Route path="/tax" element={<Page name="Tax"><Tax /></Page>} />
+                  <Route path="/bank-import" element={<Page name="BankImport"><BankImport /></Page>} />
                   <Route path="/settings" element={<Page name="Settings"><Settings /></Page>} />
                   {/* Opened by iOS Shortcuts: a prefilled entry form, saved by tapping Save. */}
                   <Route path="/quick-add" element={<Page name="QuickAddLink"><QuickAddLink /></Page>} />

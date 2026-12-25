@@ -62,3 +62,9 @@ ui-debug.log
 *.njsproj
 *.sln
 *.sw?
+
+# Bank files. A real statement must never be committed: tests use made-up rows.
+*.csv
+*.CSV
+/bank-uploads/
+/csv-uploads/
