@@ -15,6 +15,7 @@ import Skeleton from '../ui/Skeleton'
 import PersonCard from './PersonCard'
 import PersonSheet from './PersonSheet'
 import TransferTaxSheet from './TransferTaxSheet'
+import YearPackButton from './YearPackButton'
 import { sentDay, yen } from './labels'
 
 const byRelation = (a, b) => RELATIONS.indexOf(a.relation) - RELATIONS.indexOf(b.relation) || a.nickname.localeCompare(b.nickname)
@@ -133,6 +134,8 @@ export default function FamilyTab({ year, rules }) {
       <button type="button" onClick={() => setEditing('new')} className="btn-primary flex w-full items-center justify-center gap-2 py-3 text-sm">
         <Plus size={15} /> Add a family member
       </button>
+
+      {cards.length > 0 && rules && <YearPackButton year={year} cards={cards} files={files.data} />}
 
       {editing && (
         <PersonSheet

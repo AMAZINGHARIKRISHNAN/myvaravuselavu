@@ -100,7 +100,7 @@ export function incomeTax({ gross, socialInsurance = 0, dependents = [], otherDe
 }
 
 export function residentTax(
-  { gross, socialInsurance = 0, dependents = [], otherDeductions = 0, flat = null },
+  { gross, socialInsurance = 0, dependents = [], otherDeductions = 0, residentOtherDeductions = null, residentCredit = 0, flat = null },
   rules,
   t = tracker(rules)
 ) {
@@ -121,7 +121,11 @@ export function residentTax(
   const amounts = t.take('residentTax', 'dependents')
   const family = claimed.reduce((sum, k) => sum + amounts[k], 0)
   const social = Math.max(0, Math.floor(Number(socialInsurance) || 0))
-  const other = Math.max(0, Math.floor(Number(otherDeductions) || 0))
+  // Some deductions are smaller for resident tax (life insurance), so it can
+  // be given its own figure. A credit (a hometown donation) comes off the
+  // income part itself, never below zero.
+  const other = Math.max(0, Math.floor(Number(residentOtherDeductions ?? otherDeductions) || 0))
+  const credit = Math.max(0, Math.floor(Number(residentCredit) || 0))
   const taxable = floorTo(Math.max(0, income - social - basic - family - other), t.take('residentTax', 'taxableRounding'))
   const rate = t.take('residentTax', 'rate')
 
@@ -134,7 +138,9 @@ export function residentTax(
     const base = taxable <= adj.threshold ? Math.min(gap, taxable) : Math.max(gap - (taxable - adj.threshold), adj.floor)
     adjustment = yenFloor(base * adj.rate)
   }
-  const incomePart = noIncomePart ? 0 : Math.max(0, floorTo(taxable * rate - adjustment, t.take('residentTax', 'incomePartRounding')))
+  const beforeCredit = noIncomePart ? 0 : Math.max(0, floorTo(taxable * rate - adjustment, t.take('residentTax', 'incomePartRounding')))
+  const credited = Math.min(credit, beforeCredit)
+  const incomePart = beforeCredit - credited
   const tax = incomePart + flatAmount
   return {
     salaryIncome: income,
@@ -142,6 +148,7 @@ export function residentTax(
     taxable,
     incomePart,
     adjustment,
+    credit: credited,
     flat: flatAmount,
     tax,
     exempt: noIncomePart ? 'incomePart' : null,
@@ -155,6 +162,7 @@ export function residentTax(
       { label: `${Math.round(rate * 100)}% of taxable income`, amount: yenFloor(taxable * rate) },
       { label: 'Adjustment credit', amount: -adjustment },
       ...(noIncomePart ? [{ label: 'Income is under the limit for this part', amount: 0 }] : []),
+      ...(credited ? [{ label: 'Credit (hometown donation)', amount: -credited }] : []),
       { label: 'Flat amount', amount: flatAmount },
     ],
   }

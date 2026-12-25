@@ -195,7 +195,11 @@ export function planBankImport({ rows = [], account, data = {}, accounts = [], a
   const cutoff = cutoffFor(account)
   const cutoffDay = cutoff ? dayOf(cutoff) : null
   const all = appEntries(account, data, accounts)
-  const entries = all.filter((e) => !e.unexplained)
+  // An entry already joined to a row of this file by an earlier import is
+  // spoken for: it is neither a match for another row nor "only in the app".
+  const fps = new Set(rows.map((r) => r.fp))
+  const linked = (e) => [e.record?.bank?.fp, ...(e.record?.bank?.fps || [])].some((fp) => fp && fps.has(fp))
+  const entries = all.filter((e) => !e.unexplained && !linked(e))
   const profiles = storeProfiles(data.expenses || [])
 
   const items = rows.map((row) => {

@@ -32,6 +32,23 @@ const MHLW_EMPLOYMENT = 'https://www.mhlw.go.jp/content/001692566.pdf'
 const NENKIN = 'https://www.nenkin.go.jp/service/kounen/hokenryo/ryogaku/ryogakuhyo/index.html'
 const KYOUKAI_CHILD = 'https://www.kyoukaikenpo.or.jp/about/business/insurance_rate/003/index.html'
 
+// Pages for the Save more and Learn tabs.
+const NTA_HOMETOWN = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1155.htm'
+const CITY_KOBE_HOMETOWN = 'https://www.city.kobe.lg.jp/documents/2066/20261125134011.pdf'
+const NTA_LIFE = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1140.htm'
+const NTA_MEDICAL = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1120.htm'
+const NTA_SELF_MEDICATION = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1129.htm'
+const NTA_REFUND = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2030.htm'
+const NTA_RESIDENCY = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2010.htm'
+const NTA_NISA = 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1535.htm'
+const MHLW_IDECO = 'https://www.mhlw.go.jp/web_magazine/column/20261020.html'
+const MHLW_IDECO_2025 = 'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/nenkin/nenkin/kyoshutsu/2025kaisei.html'
+const NENKIN_LUMP_SUM = 'https://www.nenkin.go.jp/international/english/japanese-system/benefit/payment.files/A.pdf'
+const NENKIN_LUMP_SUM_PAGE = 'https://www.nenkin.go.jp/service/jukyu/tetsuduki/sonota-kyufu/20140710.html'
+const NENKIN_AGREEMENTS = 'https://www.nenkin.go.jp/service/shaho-kyotei/kunibetsu/kyoteitimesystem.html'
+const NENKIN_INDIA = 'https://www.nenkin.go.jp/service/shaho-kyotei/kunibetsu/notice/india.html'
+const CITY_KUMAMOTO_LEAVING = 'https://www.city.kumamoto.jp/kiji00326380/index.html'
+
 const rule = (value, sources, status = 'official', note = '') => ({
   value,
   year: 2026,
@@ -168,5 +185,55 @@ export default {
     childSupportTotal: rule({ from: '2026-04', rate: 0.0023 }, [KYOUKAI_CHILD]),
     childSupportEmployee: rule({ from: '2026-04', rate: 0.00115 }, [KYOUKAI_CHILD], 'derived', 'Half of 0.23%, shared with the employer. The page gives the total only.'),
     nursingCareAge: rule(40, [KYOUKAI_CHILD], 'unverified', 'Nursing care insurance from age 40. Not read on the page cited.'),
+  },
+
+  // Legal ways to pay less, and the rules for leaving Japan. Used by the
+  // Save more and Learn tabs and the calculator.
+  saving: {
+    hometownSelfPay: rule(2_000, [NTA_HOMETOWN]),
+    hometownLimit: rule(
+      { capRate: 0.2, basicRate: 0.1, oneStopMaxPlaces: 5, roundTo: 1_000 },
+      [CITY_KOBE_HOMETOWN, NTA_HOMETOWN, CITY_CHIBA_CALC],
+      'official',
+      'Estimate formula printed by Kobe city: income part x 20% / (90% - income tax rate x 1.021) + 2,000. The income tax rate is the band for resident-tax taxable income minus the personal deduction differences. The city calls it a guide only. roundTo is the app rounding the guide down, not a rule. From donations made in 2027 the special part is also capped at 1,930,000.'
+    ),
+    idecoMonthlyCap: rule(
+      23_000,
+      [MHLW_IDECO, MHLW_IDECO_2025],
+      'official',
+      'Company employee with no company pension, for money paid in during 2026. The cap depends on the employer pension scheme. The law changed on December 1, 2026: see idecoCapFromDecember2026.'
+    ),
+    idecoCapFromDecember2026: rule(
+      { from: '2026-12-01', amount: 62_000 },
+      [MHLW_IDECO, MHLW_IDECO_2025],
+      'official',
+      'One shared cap: 62,000 a month minus what goes into a company pension. The ministry pages do not say which monthly payment is the first at the new cap, so it is not used for the 2026 estimate.'
+    ),
+    idecoPayoutAge: rule(60, [MHLW_IDECO], 'official', 'Paid out from age 60 as a general rule.'),
+    lifeInsuranceCaps: rule({ incomeTax: 120_000, residentTax: 70_000 }, [NTA_LIFE, CITY_CHIBA_CALC], 'official', 'Maximum total deduction, contracts from 2012 on.'),
+    lifeInsurancePerType: rule(
+      { incomeTax: 40_000, residentTax: 28_000, types: 3 },
+      [NTA_LIFE, CITY_CHIBA_CALC],
+      'official',
+      'Each of the three kinds (life, care and medical, private pension), contracts from 2012 on. A higher life amount exists for people with a dependent under 23; it is not used here.'
+    ),
+    medicalThreshold: rule(
+      { amount: 100_000, incomeRate: 0.05, cap: 2_000_000 },
+      [NTA_MEDICAL],
+      'official',
+      'Deduction = costs not paid back by insurance, minus the lower of 100,000 and 5% of total income, up to 2,000,000.'
+    ),
+    selfMedication: rule({ threshold: 12_000, cap: 88_000 }, [NTA_SELF_MEDICATION], 'official', 'Cannot be used together with the medical expense deduction. You must have had a health check or similar in the year.'),
+    refundYears: rule(5, [NTA_REFUND], 'official', 'A refund return can be filed for 5 years from January 1 of the following year.'),
+    nisa: rule({ regular: 1_200_000, growth: 2_400_000, lifetime: 18_000_000, lifetimeGrowth: 12_000_000, minAge: 18 }, [NTA_NISA]),
+    nonPermanentResident: rule({ years: 5, within: 10 }, [NTA_RESIDENCY]),
+    pensionLumpSum: rule(
+      { claimYears: 2, maxMonths: 60, minMonths: 6, withholding: 0.2042, pensionMonths: 120 },
+      [NENKIN_LUMP_SUM, NENKIN_LUMP_SUM_PAGE],
+      'official',
+      'Japan Pension Service guide for foreigners leaving Japan. 20.42% is withheld on the Employees Pension lump sum only.'
+    ),
+    indiaAgreement: rule({ country: 'India', inForce: '2016-10', totalization: true }, [NENKIN_AGREEMENTS, NENKIN_INDIA, NENKIN_LUMP_SUM]),
+    residentTaxDay: rule({ month: 1, day: 1 }, [CITY_KUMAMOTO_LEAVING], 'official', 'Resident tax is charged by the city you live in on January 1, on the income of the year before.'),
   },
 }

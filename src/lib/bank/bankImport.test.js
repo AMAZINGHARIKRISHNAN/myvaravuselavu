@@ -229,6 +229,16 @@ describe('matching with logged entries', () => {
     expect(JSON.stringify(p.items.map((i) => decisionFor(i)))).not.toMatch(/delete|remove/)
   })
 
+  it('does not call an entry "only in the app" once it is joined to a row of the file', async () => {
+    const { rows } = await read(SAMPLE)
+    const row = rows.find((r) => r.out > 0)
+    const data = { expenses: [{ ...expense('e9', row.date, row.out, 'Kumo Cafe'), bank: { fp: row.fp } }] }
+    const p = await plan(SAMPLE, data, { imported: new Set([row.fp]) })
+    expect(p.onlyInApp).toHaveLength(0)
+    expect(p.items.find((i) => i.id === row.fp).group).toBe('imported')
+    expect(p.items.some((i) => i.candidates.some((e) => e.key === 'e-e9'))).toBe(false)
+  })
+
   it('joins salary to its payslip instead of adding a second income (test 9)', async () => {
     const data = { income: [{ id: 'i1', date: at('2026-07-24'), amount: 250000, net: 250000, source: 'Salary', account: 'MUFJ', payslip: { period: '2026-07', kind: 'salary' } }] }
     const p = await plan(SAMPLE, data)

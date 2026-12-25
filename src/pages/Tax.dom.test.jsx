@@ -74,14 +74,18 @@ const { personRecord } = await import('../lib/tax/taxModel')
 const STRONG = 'Mango-river-quiet-42'
 const ACCOUNT = '000987654321'
 
-const show = () =>
-  renderPage(
+// The page opens on Overview; these tests are about the vault and Family.
+const show = () => {
+  const page = renderPage(
     <>
       <Tax />
       <ToastContainer />
     </>,
     { route: '/tax' }
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Family' }))
+  return page
+}
 
 const testKey = () => globalThis.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 

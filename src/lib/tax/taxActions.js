@@ -10,10 +10,13 @@ export const newFileId = () => globalThis.crypto.randomUUID().replace(/-/g, '').
 // Where a document hangs: a slot on a person, or a field on a transfer.
 //   { person: id, slot: 'relationship' | 'translation' | 'exception' }
 //   { transfer: id, field: 'receiptFileId' | 'translationFileId' }
+//   { certificate: year }   the year's tax certificate (its record must exist)
 const linkOp = (link, value) =>
   link.person
     ? { op: 'update', name: 'taxPeople', id: link.person, data: { [`docs.${link.slot}`]: value } }
-    : { op: 'update', name: 'transfers', id: link.transfer, data: { [link.field]: value } }
+    : link.certificate
+      ? { op: 'update', name: 'taxCertificates', id: String(link.certificate), data: { fileId: value } }
+      : { op: 'update', name: 'transfers', id: link.transfer, data: { [link.field]: value } }
 
 // The bytes to store for a picked file: a PDF exactly as it is, a photo
 // shrunk only if over the limit.

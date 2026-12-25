@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { noRulesWarning, rulesFor } from '../lib/tax/rules'
 import { japanYear, yearChoices } from '../lib/tax/years'
 import { touchSession } from '../lib/tax/taxSession'
 import VaultGate from '../components/tax/VaultGate'
 import FamilyTab from '../components/tax/FamilyTab'
+import OverviewTab from '../components/tax/OverviewTab'
+import PayslipsTab from '../components/tax/PayslipsTab'
+import CalculatorTab from '../components/tax/CalculatorTab'
+import SaveMoreTab from '../components/tax/SaveMoreTab'
+import LearnTab from '../components/tax/LearnTab'
+import TaxDataTools from '../components/tax/TaxDataTools'
+import { useTaxYear } from '../components/tax/useTaxYear'
+import { useCollection } from '../hooks/useCollection'
+import { slipsFrom, yearFigures } from '../lib/tax/yearFigures'
 
 const TABS = [
   ['overview', 'Overview'],
@@ -15,20 +24,42 @@ const TABS = [
   ['learn', 'Learn'],
 ]
 
-// Family is the first part built, so it opens first for now.
-const FIRST_TAB = 'family'
+// One year's data for the sections that only read. It lives inside the open
+// vault, so it is loaded once and shared as you move between sections.
+function Sections({ tab, year, rules, onTab }) {
+  const data = useTaxYear(year, rules)
+  if (tab === 'overview') {
+    return (
+      <div className="space-y-4">
+        <OverviewTab year={year} rules={rules} data={data} onTab={onTab} />
+        <TaxDataTools />
+      </div>
+    )
+  }
+  if (tab === 'save') {
+    if (data.loading) return null
+    const input = data.summary.ok ? data.summary.input : { gross: 0, socialInsurance: 0, dependents: [] }
+    return <SaveMoreTab year={year} rules={rules} input={input} />
+  }
+  if (tab === 'payslips') return <PayslipsTab year={year} data={data} />
+  if (tab === 'calculator') return <CalculatorTab year={year} rules={rules} data={data} />
+  return null
+}
 
-const COMING = {
-  overview: 'The year at a glance and your deadlines. Coming next.',
-  payslips: 'Your payslips for the year, read into the calculator. Coming soon.',
-  calculator: 'Income tax and resident tax estimates. Coming soon.',
-  save: 'Ways to pay less tax that the rules allow. Coming soon.',
-  learn: 'The rules in plain words, with links to the official pages. Coming soon.',
+// Learn explains the rules with your own pay as the example. It needs no
+// family details, so it opens without the vault.
+function Learn({ year, rules }) {
+  const income = useCollection('income')
+  const input = useMemo(() => {
+    const f = yearFigures(slipsFrom(income.data), year)
+    return { gross: f.taxable, socialInsurance: f.social, dependents: [] }
+  }, [income.data, year])
+  return <LearnTab year={year} rules={rules} input={input} />
 }
 
 export default function Tax() {
   const [year, setYear] = useState(() => japanYear())
-  const [tab, setTab] = useState(FIRST_TAB)
+  const [tab, setTab] = useState('overview')
   const rules = rulesFor(year)
 
   return (
@@ -37,7 +68,7 @@ export default function Tax() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white">Tax</h1>
-          <p className="text-xs text-gray-400">Family support, documents and deadlines for one tax year.</p>
+          <p className="text-xs text-gray-400">Your tax, family support and deadlines for one tax year.</p>
         </div>
         <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Tax year" className="input min-h-10 w-auto shrink-0 py-1.5 text-sm">
           {yearChoices().map((y) => (
@@ -72,12 +103,12 @@ export default function Tax() {
         </p>
       )}
 
-      {tab === 'family' ? (
-        <VaultGate>
-          <FamilyTab year={year} rules={rules} />
-        </VaultGate>
+      {tab === 'learn' ? (
+        <Learn year={year} rules={rules} />
       ) : (
-        <div className="card p-4 text-sm text-gray-600 dark:text-gray-300">{COMING[tab]}</div>
+        <VaultGate>
+          {tab === 'family' ? <FamilyTab year={year} rules={rules} /> : <Sections tab={tab} year={year} rules={rules} onTab={setTab} />}
+        </VaultGate>
       )}
 
       <p className="border-t border-gray-200 pt-3 text-[11px] text-gray-500 dark:border-white/10 dark:text-gray-400">
