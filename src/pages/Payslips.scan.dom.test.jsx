@@ -8,7 +8,8 @@ import Payslips from './Payslips'
 // A scanned page is typed in unless you choose Gemini, and Gemini gets nothing
 // until you have seen exactly what it would get and tapped Send.
 
-const { queueOps, extractPayslip, readPayslipPdf, compressImage, settings } = vi.hoisted(() => ({
+const { queueOps, extractPayslip, readPayslipPdf, compressImage, settings, toEnglish } = vi.hoisted(() => ({
+  toEnglish: vi.fn(),
   queueOps: vi.fn(),
   extractPayslip: vi.fn(),
   readPayslipPdf: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock('../lib/ai', async (importOriginal) => ({
 vi.mock('../lib/payslipExtract', async (importOriginal) => ({ ...(await importOriginal()), extractPayslip }))
 vi.mock('../lib/payslipParse', async (importOriginal) => ({ ...(await importOriginal()), readPayslipPdf }))
 vi.mock('../lib/imageCompress', () => ({ compressImage }))
+vi.mock('../lib/toEnglish', async (importOriginal) => ({ ...(await importOriginal()), toEnglish }))
 
 // Made-up slip, as the reader would return it.
 const aiResult = {
@@ -66,6 +68,36 @@ const upload = (file) => {
 }
 const pdf = () => new File(['%PDF-1.4 made up'], 'slip-scan.pdf', { type: 'application/pdf' })
 const photo = () => new File(['made up'], 'slip.jpg', { type: 'image/jpeg' })
+
+describe('line names the app does not know', () => {
+  // A made-up allowance name, read from a text PDF on the device.
+  const local = {
+    ok: true,
+    kind: 'salary',
+    period: '2026-11',
+    payments: [{ ja: '基本給', amount: 200000 }, { ja: '星空手当', amount: 5000 }],
+    deductions: [],
+    attendance: [],
+    totals: { gross: 205000, deductions: 0, net: 205000 },
+    problems: [],
+  }
+
+  it('stay in Japanese, and go to Gemini only after you see them and tap Send', async () => {
+    readPayslipPdf.mockResolvedValue(local)
+    toEnglish.mockResolvedValue(new Map([['星空手当', 'Starry sky allowance']]))
+    upload(pdf())
+    fireEvent.click(await screen.findByRole('button', { name: /ask gemini for english names/i }))
+    expect(toEnglish).not.toHaveBeenCalled()
+    const shown = screen.getByText(/Translate each Japanese text below/)
+    expect(shown).toHaveTextContent('["星空手当"]')
+    expect(shown).not.toHaveTextContent('5000')
+    expect(shown).not.toHaveTextContent('200000')
+
+    fireEvent.click(screen.getByRole('button', { name: /send to gemini/i }))
+    await waitFor(() => expect(toEnglish).toHaveBeenCalledWith(['星空手当']))
+    expect(await screen.findByDisplayValue('Starry sky allowance')).toBeInTheDocument()
+  })
+})
 
 describe('a scanned payslip', () => {
   it('asks first, with typing as the main choice, and sends nothing', async () => {

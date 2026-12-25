@@ -53,7 +53,10 @@ export async function personRecord(input, key) {
     livesAbroad: input?.livesAbroad !== false,
     livesWithMe: input?.livesWithMe === true,
     exception: EXCEPTIONS.includes(input?.exception) ? input.exception : 'none',
-    incomeUnderLimit: input?.incomeUnderLimit === true,
+    // { 2026: true }: one tick per tax year, so a new year starts unticked.
+    incomeUnderLimit: Object.fromEntries(
+      Object.entries(input?.incomeUnderLimit && typeof input.incomeUnderLimit === 'object' ? input.incomeUnderLimit : {}).filter(([y, v]) => /^\d{4}$/.test(y) && v === true)
+    ),
     docs,
     bankName: bank ? text(bank.bank, 60) : '',
     bankLast4: bank ? lastFour(bank.number) : '',

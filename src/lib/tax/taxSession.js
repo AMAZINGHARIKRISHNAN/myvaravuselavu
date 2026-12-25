@@ -3,11 +3,20 @@
 // lock the vault, and when the page closes.
 
 export const IDLE_LOCK_MS = 5 * 60 * 1000
+export const LOCK_WARNING_MS = 60 * 1000
 export const REVEAL_MS = 30 * 1000
 export const CLIPBOARD_CLEAR_MS = 30 * 1000
 
 let key = null
 let timer = null
+let warnTimer = null
+let warning = false
+const warnListeners = new Set()
+const setWarning = (on) => {
+  if (warning === on) return
+  warning = on
+  warnListeners.forEach((fn) => fn(on))
+}
 const listeners = new Set()
 const notify = () => listeners.forEach((fn) => fn(Boolean(key)))
 
@@ -20,7 +29,10 @@ export function openSession(cryptoKey) {
 export function lockSession() {
   key = null
   if (timer) clearTimeout(timer)
+  if (warnTimer) clearTimeout(warnTimer)
   timer = null
+  warnTimer = null
+  setWarning(false)
   notify()
 }
 
@@ -28,7 +40,17 @@ export function lockSession() {
 export function touchSession() {
   if (!key) return
   if (timer) clearTimeout(timer)
+  if (warnTimer) clearTimeout(warnTimer)
+  setWarning(false)
   timer = setTimeout(lockSession, IDLE_LOCK_MS)
+  warnTimer = setTimeout(() => setWarning(true), IDLE_LOCK_MS - LOCK_WARNING_MS)
+}
+
+// True for the last 60 seconds before the vault locks itself.
+export const isLockWarning = () => warning
+export function subscribeLockWarning(fn) {
+  warnListeners.add(fn)
+  return () => warnListeners.delete(fn)
 }
 
 export function sessionKey() {

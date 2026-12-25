@@ -146,6 +146,22 @@ describe('the tax vault', () => {
     expect(screen.getByText(/tax vault locked/i)).toBeInTheDocument()
   }, 40000)
 
+  it('warns 60 seconds before locking, and stays open when asked', async () => {
+    db.cols.taxVault = [{ id: 'main', v: 1 }]
+    vi.useFakeTimers()
+    openSession(await testKey())
+    show()
+    expect(screen.queryByText(/locks in 60 seconds/i)).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(4 * 60_000 + 1000))
+    expect(screen.getByRole('alert')).toHaveTextContent(/locks in 60 seconds/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Stay unlocked' }))
+    expect(screen.queryByText(/locks in 60 seconds/i)).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(4 * 60_000 + 1000))
+    expect(screen.getByText(/vault open/i)).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(61_000))
+    expect(screen.getByText(/tax vault locked/i)).toBeInTheDocument()
+  })
+
   it('says when a year has no checked rules, instead of using another year', () => {
     show()
     fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
@@ -167,7 +183,7 @@ describe('family cards', () => {
         nickname: 'Appa',
         relation: 'father',
         birth: '1968-05-10',
-        incomeUnderLimit: true,
+        incomeUnderLimit: { 2026: true },
         bank: { holder: 'Test Holder', bank: 'Sample Bank', ifsc: 'SAMP0001234', number: ACCOUNT, type: 'Savings' },
         ...extra,
       },
@@ -267,6 +283,8 @@ describe('family cards', () => {
     fireEvent.change(within(sheet).getByLabelText('Notes'), { target: { value: 'otp 1234' } })
     expect(within(sheet).getByRole('alert')).toHaveTextContent(/passwords, pins or otps/i)
     fireEvent.change(within(sheet).getByLabelText('Notes'), { target: { value: 'Main account' } })
+    // A form being filled in is never written to the phone's storage.
+    expect(JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })).not.toContain(ACCOUNT)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(queueOps).toHaveBeenCalled())

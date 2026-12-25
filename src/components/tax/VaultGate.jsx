@@ -6,8 +6,9 @@ import { useCollection } from '../../hooks/useCollection'
 import { queueOps, vaultExistsOnServer } from '../../lib/firestore'
 import { hasPin, verifyPin } from '../../lib/appLock'
 import { changePassphrase, createVault, passphraseProblem, passphraseProblemWithPin, unlockVault, WrongPassphraseError } from '../../lib/tax/vault'
-import { isSessionOpen, lockSession, openSession, subscribeSession } from '../../lib/tax/taxSession'
+import { isLockWarning, isSessionOpen, lockSession, openSession, subscribeLockWarning, subscribeSession, touchSession } from '../../lib/tax/taxSession'
 import BottomSheet from '../ui/BottomSheet'
+import Portal from '../ui/Portal'
 import Skeleton from '../ui/Skeleton'
 
 // Bank details, birth dates and documents are encrypted with a key that only
@@ -19,7 +20,9 @@ export default function VaultGate({ children }) {
   const vault = useCollection('taxVault')
   const [open, setOpen] = useState(isSessionOpen())
   const [changing, setChanging] = useState(false)
+  const [closing, setClosing] = useState(isLockWarning())
   useEffect(() => subscribeSession(setOpen), [])
+  useEffect(() => subscribeLockWarning(setClosing), [])
 
   if (vault.loading) return <Skeleton className="h-40 w-full" />
   const meta = vault.data.find((d) => d.id === 'main')
@@ -40,6 +43,17 @@ export default function VaultGate({ children }) {
           </button>
         </div>
       </div>
+      {closing && (
+        // Above any open sheet, so a half-filled form can be kept.
+        <Portal>
+        <div role="alert" className="fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-amber-500 px-4 py-3 text-sm font-medium text-black shadow-2xl">
+          <span>The vault locks in 60 seconds. Anything not saved will be lost.</span>
+          <button type="button" onClick={touchSession} className="min-h-11 shrink-0 rounded-xl bg-black px-3 text-xs font-semibold text-white">
+            Stay unlocked
+          </button>
+        </div>
+        </Portal>
+      )}
       {children}
       {changing && <ChangePassphrase meta={meta} onClose={() => setChanging(false)} />}
     </div>

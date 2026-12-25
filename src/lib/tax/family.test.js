@@ -7,7 +7,7 @@ const rules = rulesFor(2026)
 const jst = (iso) => new Date(`${iso}+09:00`)
 
 const fullDocs = { relationship: 'f-rel', translation: 'f-tr' }
-const person = (over = {}) => ({ id: 'dad', relation: 'father', nickname: 'Appa', birth: '1966-05-05', incomeUnderLimit: true, docs: fullDocs, ...over })
+const person = (over = {}) => ({ id: 'dad', relation: 'father', nickname: 'Appa', birth: '1966-05-05', incomeUnderLimit: { 2026: true }, docs: fullDocs, ...over })
 const checks = { myName: true, receiverName: true, date: true, amount: true }
 const sent = (over = {}) => ({
   id: `t${Math.random()}`,
@@ -136,7 +136,7 @@ describe('claim status', () => {
 
   it('lists exactly what is missing', () => {
     const r = claimStatus(
-      person({ incomeUnderLimit: false, docs: { relationship: null, translation: null } }),
+      person({ incomeUnderLimit: {}, docs: { relationship: null, translation: null } }),
       [sent({ receiptFileId: null, receiptChecks: { myName: true } })],
       2026,
       rules,
@@ -159,6 +159,14 @@ describe('claim status', () => {
     expect(monthsLeft(2026, today)).toBe(3)
     expect(r.monthly).toBe(94_000)
     expect(suggestedMonthly(100_000, 3)).toBe(34_000)
+  })
+
+  it('starts a new year with the income tick off', () => {
+    const p = person({ incomeUnderLimit: { 2026: true } })
+    const next = claimStatus(p, [], 2027, rules, { today: jst('2027-02-01T09:00:00') })
+    expect(next.missing.join(' ')).toMatch(/confirm appa's income/i)
+    const same = claimStatus(p, [], 2026, rules, { today: jst('2026-02-01T09:00:00') })
+    expect(same.missing.join(' ')).not.toMatch(/income/i)
   })
 
   it('says do not claim when the year ended short', () => {

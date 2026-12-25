@@ -217,7 +217,8 @@ export function claimStatus(person, transfers, year, rules, { today = new Date()
     missing.push(`Check ${unchecked.length === 1 ? 'the receipt shows' : `${unchecked.length} receipts show`} your name, the receiver's name, the date and the amount`)
   }
   if (docs.translation === 'missing') missing.push('Attach the Japanese translation')
-  if (person?.incomeUnderLimit !== true) {
+  // Ticked per year: a new year starts unticked.
+  if (person?.incomeUnderLimit?.[year] !== true) {
     missing.push(`Confirm ${name}'s income is ${yen(rules.incomeTax.dependentIncomeLimit.value)} or less`)
   }
 

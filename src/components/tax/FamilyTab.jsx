@@ -137,6 +137,7 @@ export default function FamilyTab({ year, rules }) {
       {editing && (
         <PersonSheet
           person={editing === 'new' ? null : editing}
+          year={year}
           rules={rules}
           files={files.data}
           transfers={transfers.data}

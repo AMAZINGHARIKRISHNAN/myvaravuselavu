@@ -34,7 +34,7 @@ function Tick({ checked, onChange, children }) {
 
 // Add, edit or delete a family member. Date of birth and bank details are
 // encrypted with the vault key before anything is saved.
-export default function PersonSheet({ person = null, rules, files = [], transfers = [], onClose }) {
+export default function PersonSheet({ person = null, year, rules, files = [], transfers = [], onClose }) {
   const { user } = useAuth()
   const { toast } = useToast()
   const editing = Boolean(person)
@@ -43,7 +43,7 @@ export default function PersonSheet({ person = null, rules, files = [], transfer
   const [birth, setBirth] = useState(person?.birth || '')
   const [where, setWhere] = useState(whereOf(person))
   const [exception, setException] = useState(person?.exception || 'none')
-  const [incomeUnderLimit, setIncomeUnderLimit] = useState(person?.incomeUnderLimit === true)
+  const [incomeUnderLimit, setIncomeUnderLimit] = useState(person?.incomeUnderLimit?.[year] === true)
   const saved = person?.bank || {}
   const [bank, setBank] = useState({
     holder: saved.holder || '',
@@ -77,7 +77,7 @@ export default function PersonSheet({ person = null, rules, files = [], transfer
           livesAbroad: where === 'abroad',
           livesWithMe: where === 'withMe',
           exception,
-          incomeUnderLimit,
+          incomeUnderLimit: { ...person?.incomeUnderLimit, [year]: incomeUnderLimit },
           docs: person?.docs,
           bank: { ...bank, number: bank.number.trim() || keptNumber },
         },
@@ -139,7 +139,7 @@ export default function PersonSheet({ person = null, rules, files = [], transfer
         </select>
       </Field>
       <Tick checked={incomeUnderLimit} onChange={setIncomeUnderLimit}>
-        Their own income for the year is {limit ? yen(limit) : 'within the dependent limit'} or less. Check this every year.
+        Their own income for {year} is {limit ? yen(limit) : 'within the dependent limit'} or less. This tick is for {year} only: every new year starts unticked.
       </Tick>
 
       <fieldset className="space-y-3 rounded-2xl border border-gray-200 p-3 dark:border-white/10">

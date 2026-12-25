@@ -12,7 +12,7 @@ import { aiEnabled, isAvailable, hasApiKey, failureText } from '../lib/ai'
 import { formatJPY, formatINR, toDate } from '../lib/format'
 import { readPayslipPdf, checkParsedPayslip, toNumber } from '../lib/payslipParse'
 import { englishFor, jaFor, lineName } from '../lib/payslipTerms'
-import { hasJapanese, toEnglish } from '../lib/toEnglish'
+import { ENGLISH_PROMPT, hasJapanese, toEnglish } from '../lib/toEnglish'
 import { payslipFileKind } from '../lib/payslip'
 import { previousSlip, slipFigures, slipKind, slipLines, slipYears, whyChanged } from '../lib/payslipBook'
 import { salaryIncomeFor, payslipSaveOps, payslipDeleteOps } from '../lib/salary'
@@ -158,23 +158,12 @@ export default function Payslips() {
 
   const pick = () => fileRef.current?.click()
 
-  // Every line gets its English before you see it. Words this app knows are
-  // filled in here; any it does not are sent to Gemini as words only (never
-  // the slip, never an amount), if there is a key. Failing that, the line
-  // keeps its Japanese name and can be renamed by hand.
+  // Every line gets its English before you see it, from the words this app
+  // already knows, on this device. A name it does not know stays in Japanese:
+  // nothing is sent to Gemini unless you ask on the review sheet, where you
+  // see the exact words first (LineNamesAsk). You can also rename by hand.
   const withEnglish = async (slip) => {
-    const missing = ['payments', 'deductions', 'attendance'].flatMap((side) =>
-      (slip[side] || []).filter((l) => !l.en && hasJapanese(l.ja)).map((l) => l.ja)
-    )
-    let english = new Map()
-    if (missing.length > 0 && hasApiKey()) {
-      try {
-        english = await toEnglish(missing)
-      } catch {
-        // Offline or busy: the names can still be typed.
-      }
-    }
-    const fill = (lines = []) => lines.map((l) => ({ ...l, en: l.en || english.get(l.ja?.trim()) || l.ja }))
+    const fill = (lines = []) => lines.map((l) => ({ ...l, en: l.en || englishFor(l.ja?.trim() || '') || l.ja }))
     return { ...slip, payments: fill(slip.payments), deductions: fill(slip.deductions), attendance: fill(slip.attendance) }
   }
 
@@ -824,6 +813,59 @@ function LineTable({ title, lines = [], negative }) {
 
 // ---- Review before anything is saved ---------------------------------------
 
+// Line names still in Japanese. Gemini is asked only when you tap, every time,
+// after you have seen exactly what would be sent: the names and the
+// instructions. No amounts, no dates, nothing else from the slip.
+const NAME_SIDES = ['payments', 'deductions', 'attendance']
+function LineNamesAsk({ slip, onEdit }) {
+  const { toast } = useToast()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const missing = [...new Set(NAME_SIDES.flatMap((side) => (slip[side] || []).filter((l) => hasJapanese(l.en) && hasJapanese(l.ja)).map((l) => l.ja.trim())))]
+  if (missing.length === 0 || !hasApiKey()) return null
+  const send = async () => {
+    setBusy(true)
+    try {
+      const english = await toEnglish(missing)
+      onEdit((s) => {
+        for (const side of NAME_SIDES) for (const l of s[side] || []) if (hasJapanese(l.en) && english.get(l.ja?.trim())) l.en = english.get(l.ja.trim())
+        return s
+      })
+      setOpen(false)
+    } catch {
+      toast('Gemini could not be reached. The names stay as they are.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-white/10">
+      <p className="text-[11px] text-gray-600 dark:text-gray-300">
+        {missing.length} line name{missing.length === 1 ? ' is' : 's are'} still in Japanese. You can rename {missing.length === 1 ? 'it' : 'them'} by hand below.
+      </p>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} className="min-h-10 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+          Ask Gemini for English names… (see what is sent first)
+        </button>
+      )}
+      {open && (
+        <>
+          <p className="text-[11px] font-semibold text-gray-700 dark:text-gray-200">Exactly what goes to Gemini</p>
+          <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-100 p-2 text-[10px] text-gray-800 dark:bg-neutral-800 dark:text-gray-200">{`${ENGLISH_PROMPT}\n\n${JSON.stringify(missing)}`}</pre>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setOpen(false)} className="btn-ghost min-h-11 flex-1 text-sm">
+              No, keep Japanese
+            </button>
+            <button type="button" onClick={send} disabled={busy} className="btn-primary min-h-11 flex-1 text-sm disabled:opacity-50">
+              {busy ? 'Sending…' : 'Send to Gemini'}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 function ReviewSheet({ draft, accounts, account, onAccount, linked, onEdit, onSave, onUpload, onClose }) {
   const { slip, problems, source } = draft
   const title = source === 'manual' ? 'Enter your payslip' : 'Check the figures'
@@ -877,6 +919,7 @@ function ReviewSheet({ draft, accounts, account, onAccount, linked, onEdit, onSa
       >
         {note}
       </p>
+      <LineNamesAsk slip={slip} onEdit={onEdit} />
 
       {problems.length > 0 && (
         <div className="space-y-1 rounded-xl bg-amber-500/10 p-3">
