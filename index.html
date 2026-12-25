@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Zoom stays enabled: being unable to magnify a small ¥ figure in a
+         finance app is a real barrier. Accidental double-tap zoom is handled
+         by `touch-action: manipulation` on controls instead. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0b0e" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MyVaravuSelavu" />
+    <title>MyVaravuSelavu</title>
+
+    <!-- Splash styles are inline: anything the splash waits for is a frame of
+         blank screen. One static core with a slow glow — no script needed. -->
+    <style>
+      html, body { margin: 0; background: #0a0b0e; }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(40rem 26rem at 50% 38%, rgba(200, 32, 43, 0.22), transparent 65%),
+          #0a0b0e;
+        transition: opacity 0.3s ease-out;
+      }
+      #boot.gone { opacity: 0; pointer-events: none; }
+      #boot .core {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fff 0 16%, #7fe7ff 32%, rgba(127, 231, 255, 0.14) 60%, transparent 70%);
+        box-shadow: 0 0 40px 8px rgba(127, 231, 255, 0.3);
+        animation: core-glow 2.4s ease-in-out infinite;
+      }
+      #boot .core::before,
+      #boot .core::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+      }
+      /* Gold housing ring and a fine inner ring. */
+      #boot .core::before { inset: -14px; border: 3px solid #f6bd3a; opacity: 0.85; }
+      #boot .core::after { inset: 14px; border: 1.5px solid rgba(255, 255, 255, 0.5); }
+      #boot .name {
+        margin-top: 34px;
+        font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        letter-spacing: 0.38em;
+        text-transform: uppercase;
+        color: #ffd35e;
+        opacity: 0.85;
+      }
+      @keyframes core-glow {
+        0%, 100% { box-shadow: 0 0 40px 8px rgba(127, 231, 255, 0.3); }
+        50% { box-shadow: 0 0 56px 14px rgba(127, 231, 255, 0.45); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .core { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Painted on the very first frame, before any JS runs.
+         main.jsx clears it once React has mounted. -->
+    <div id="boot">
+      <div class="core"></div>
+      <p class="name">MyVaravuSelavu</p>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

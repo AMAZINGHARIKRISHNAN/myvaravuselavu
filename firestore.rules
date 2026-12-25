@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // iPhone Shortcut inbox. A Shortcut has no login, so it may only CREATE
+    // an entry here, and only when the entry carries the private key saved in
+    // this user's settings. It cannot read, change or delete anything, and it
+    // cannot touch any other collection. The app turns each entry into a
+    // normal expense and deletes it (that part uses the owner rule above).
+    match /users/{uid}/shortcutInbox/{entryId} {
+      allow create: if request.resource.data.keys().hasOnly(['amount', 'item', 'payment', 'at', 'key'])
+        && request.resource.data.keys().hasAll(['amount', 'key'])
+        && request.resource.data.key is string
+        && request.resource.data.key.size() >= 32
+        && request.resource.data.key
+          == get(/databases/$(database)/documents/users/$(uid)/profile/settings).data.shortcutKey
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000000
+        && (!('item' in request.resource.data)
+          || (request.resource.data.item is string && request.resource.data.item.size() <= 200))
+        && (!('payment' in request.resource.data)
+          || (request.resource.data.payment is string && request.resource.data.payment.size() <= 60))
+        && (!('at' in request.resource.data) || request.resource.data.at is timestamp);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

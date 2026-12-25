@@ -1,0 +1,64 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Environment variables (Firebase config, etc.)
+.env
+.env.*
+!.env.example
+
+# Firebase
+.firebase
+firebase-debug.log
+firebase-debug.*.log
+ui-debug.log
+
+# Personal documents dropped in for testing — payslips, bank statements,
+# receipts. These carry your name, employee number, employer and salary, and
+# git never forgets: once one is committed it stays in the history even after
+# the file is deleted.
+#
+# The name rules are ANCHORED to the repo root, which is where such a file
+# actually gets dropped. Unanchored, `*payslip*` also matched six real source
+# files — payslipParse.js, payslipAnalysis.js, payslipTerms.js and their
+# tests — which were therefore never committed, so a fresh clone could not
+# build the Payslips page at all and its tests failed on a missing import.
+# Source that is silently left out of the repo is a worse outcome than the
+# one this guards against. PDFs stay ignored everywhere, since a personal
+# document is almost always one.
+*.pdf
+/*statement*
+/*payslip*
+/*明細*
+
+# Tax tab. Real figures never enter the repo. Your exact test cases live in a
+# *.private.* file beside the made-up ones (vitest still runs it on this
+# machine). Folders for files dropped in to try something, and any prompt or
+# spec saved at the root, stay out too: they can carry salary figures.
+*.private.*
+/uploads/
+/data/
+/tax-uploads/
+/backups/
+/*prompt*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

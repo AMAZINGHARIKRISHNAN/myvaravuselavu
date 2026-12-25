@@ -1,0 +1,405 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Natural-height supporting cards: two columns only when each has enough room.
+   Null widgets produce no element, margin or empty grid cell. */
+.home-card-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.home-card-flow > * {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .home-card-flow {
+    display: block;
+    columns: 2 22rem;
+    column-gap: 1rem;
+  }
+
+  .home-card-flow > * {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+  }
+}
+
+/* THE THEME — one look, dark only: a gunmetal shell, hot-rod red and gold,
+   and a cool arc-blue glow kept for the figures that matter most.
+
+   Every accent in this app is an `indigo` utility, which Tailwind v4 compiles
+   to var(--color-indigo-*), so the palette is set once here:
+     50–400  gold — accent TEXT and icons on dark surfaces
+     500–950 red  — FILLS: buttons, selected pills, progress, the hero
+   White text on indigo-500/600 clears 4.5:1. `violet` is the gold the hero
+   gradient finishes on. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-indigo-50: #fff8e1;
+  --color-indigo-100: #ffefbf;
+  --color-indigo-200: #ffe08a;
+  --color-indigo-300: #ffd35e;
+  --color-indigo-400: #f6bd3a;
+  --color-indigo-500: #d92b34;
+  --color-indigo-600: #c8202b;
+  --color-indigo-700: #a51820;
+  --color-indigo-800: #80141b;
+  --color-indigo-900: #5e1016;
+  --color-indigo-950: #36080c;
+
+  --color-violet-300: #ffd98a;
+  --color-violet-400: #f7c04a;
+  --color-violet-500: #e5a823;
+  --color-violet-600: #c98d12;
+  --color-violet-700: #a2700c;
+
+  --color-neutral-950: #0a0b0e;
+  --color-neutral-900: #14161b;
+  --color-neutral-800: #1d2027;
+  --color-neutral-700: #2b2f38;
+  --color-neutral-600: #3e434e;
+
+  --color-arc: #7fe7ff;
+}
+
+html {
+  /* Keep iOS from inflating text when rotating in standalone mode */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* App-like feel when launched from the home screen: no rubber-band page
+     bounce, no grey tap flash on buttons */
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Kill double-tap-to-zoom everywhere (a fast second tap on any button
+     used to zoom the page). Scrolling and JS swipe gestures still work. */
+  touch-action: manipulation;
+}
+
+html,
+body {
+  background-color: var(--color-neutral-950);
+  color-scheme: dark;
+}
+
+/* The shell's light: a red glow from the top left and a faint gold one from
+   the right. Static and painted once, so it costs nothing while scrolling. */
+body {
+  background-image:
+    radial-gradient(60rem 36rem at -10% -12%, rgb(200 32 43 / 0.16), transparent 60%),
+    radial-gradient(44rem 30rem at 115% 0%, rgb(246 189 58 / 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+/* iOS date/time inputs: they have a stubborn intrinsic min-width and a
+   centered value, so side-by-side From/To fields overflow their grid cells
+   and overlap. Flatten them into normal text-field behavior everywhere. */
+input[type='date'],
+input[type='time'],
+input[type='month'] {
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Visible focus for keyboard users without affecting touch/mouse taps */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid theme(colors.indigo.500);
+  outline-offset: 2px;
+}
+
+.dark button:focus-visible,
+.dark a:focus-visible,
+.dark [tabindex]:focus-visible {
+  outline-color: theme(colors.indigo.400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::selection {
+  background: theme(colors.indigo.200);
+}
+
+/* Slim, unobtrusive scrollbars on desktop; mobile overlays its own. */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 8px;
+    background-color: rgb(107 114 128 / 0.45);
+    background-clip: content-box;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes progress-fill {
+  from {
+    width: 0%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Opacity only, so the phone never repaints for it. */
+@keyframes reactor-pulse {
+  50% { opacity: 0.55; }
+}
+
+@keyframes bar-rise {
+  from { transform: scaleY(0); }
+}
+
+@layer components {
+  /* A 44px hit area on a control that is DRAWN smaller.
+
+     The 44px minimum (WCAG 2.5.5, and Apple's and Google's own guidance) is
+     about the finger, not the ink — a 32px close button inside a pill looks
+     right and is genuinely hard to hit. Growing the element would grow the
+     pill with it, so the target is grown instead, by a transparent
+     pseudo-element centred on the control. Layout is untouched: the pseudo is
+     absolutely positioned, so nothing around it moves.
+
+     Icon buttons with NO background don't need this — they can simply be
+     h-11 w-11, because a bigger transparent box around the same glyph looks
+     identical. This is for the ones wearing a visible pill or border.
+
+     Note for adjacent controls: two of these side by side will overlap unless
+     their centres are ≥44px apart. Where a pair sits together (edit next to
+     delete) the buttons are made physically 44px instead, so their targets
+     tile rather than fight — which is the case that actually costs you data. */
+  .tap-target {
+    position: relative;
+  }
+  .tap-target::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  .input {
+    /* text-base (16px) on phones is NOT cosmetic: any focused input below
+       16px makes iOS Safari auto-zoom the whole page. Desktop gets the
+       compact 14px back via lg:. */
+    border-radius: var(--radius-input, 0.75rem);
+    @apply w-full min-w-0 border border-gray-300 bg-white px-3 py-2 text-base lg:text-sm text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:ring-indigo-400;
+  }
+
+  .card {
+    border-radius: var(--radius-card, 1rem);
+    transition-duration: 150ms;
+    @apply border border-gray-300/80 bg-white shadow-[0_1px_3px_rgb(0_0_0/0.07),0_4px_16px_rgb(0_0_0/0.08)] transition-colors dark:border-white/5 dark:bg-neutral-900 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)];
+  }
+
+  /* One solid accent; the brand gradient is reserved for the hero card alone. */
+  .btn-primary {
+    border-radius: var(--radius-btn, 0.75rem);
+    transition-duration: 150ms;
+    @apply bg-indigo-600 text-white font-medium shadow-lg shadow-indigo-600/25 transition-all duration-150 hover:bg-indigo-500 active:scale-[0.97] disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 dark:bg-indigo-500 dark:shadow-indigo-500/20 dark:hover:bg-indigo-600;
+  }
+
+  .btn-ghost {
+    border-radius: var(--radius-btn, 0.75rem);
+    @apply border border-gray-300 bg-white text-gray-700 font-medium shadow-sm transition-all duration-150 hover:border-gray-400 hover:bg-gray-50 active:scale-[0.97] active:bg-gray-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-gray-200 dark:shadow-none dark:hover:border-neutral-600 dark:hover:bg-neutral-900 dark:active:bg-neutral-800;
+  }
+
+  /* A strip you swipe, not a pane you scroll: the bar adds nothing and eats a
+     row of vertical space under the content. Content still scrolls. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The arc core: a small glowing reactor used as the brand mark. Pure CSS, no
+     images. In the components layer, so a page can still place it with a
+     position class: outside it, `relative` here won and pushed things about. */
+  .arc-core {
+    position: relative;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #ffffff 0 18%, var(--color-arc) 34%, rgb(127 231 255 / 0.15) 62%, transparent 70%);
+    box-shadow: 0 0 18px 4px rgb(127 231 255 / 0.35), inset 0 0 0 2px rgb(255 255 255 / 0.25);
+  }
+  .arc-core::after {
+    content: '';
+    position: absolute;
+    inset: 14%;
+    border-radius: inherit;
+    border: 1.5px solid rgb(255 255 255 / 0.45);
+  }
+
+  /* Tinted circle behind a chrome icon — the visual anchor for rows & sections. */
+  .icon-tile {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400;
+  }
+
+}
+
+/* ============================================================================
+   SURFACES — machined panels: a faint top sheen where the light catches, a
+   hairline of gold at the edge, and a deep shadow underneath.
+   ========================================================================= */
+.dark .card {
+  border-color: rgb(255 211 94 / 0.07);
+  /* First the gold trim along the top edge, then the sheen. */
+  background-image:
+    linear-gradient(90deg, rgb(255 211 94 / 0.4), transparent 38%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 42%);
+  background-size: 100% 1px, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Something that is switched on and running: the trim turns arc blue. */
+.dark .card-live {
+  border-color: rgb(127 231 255 / 0.22);
+  background-image:
+    linear-gradient(90deg, rgb(127 231 255 / 0.9), transparent 60%),
+    linear-gradient(180deg, rgb(127 231 255 / 0.06), transparent 42%);
+}
+
+.switch-on {
+  background-color: #1297b8;
+  box-shadow: 0 0 14px 1px rgb(127 231 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+/* Home's main card: a hot-rod red chest plate with gold trim. Deep red, so white and gold text both read clearly on it. */
+.hero-plate {
+  border: 1px solid rgb(255 211 94 / 0.38);
+  background-color: #7d141c;
+  background-image: linear-gradient(150deg, #c3222d 0%, #96181f 44%, #571016 100%);
+  box-shadow: 0 16px 44px -18px rgb(200 32 43 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+/* The reactor on it: a dark well, lit from inside while money is being kept. */
+.reactor-core {
+  position: absolute;
+  inset: 11%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #0c2029 0 46%, #08141a 72%, #04090c);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.reactor-core-lit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgb(127 231 255 / 0.5), rgb(127 231 255 / 0.14) 58%, transparent 74%);
+  box-shadow: 0 0 26px 3px rgb(127 231 255 / 0.4);
+  animation: reactor-pulse 4s ease-in-out infinite;
+}
+.reactor-lit {
+  filter: drop-shadow(0 0 4px rgb(127 231 255 / 0.8));
+}
+
+.dark .btn-primary {
+  box-shadow: 0 8px 24px -10px rgb(217 43 52 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.dark .icon-tile {
+  box-shadow: inset 0 0 0 1px rgb(246 189 58 / 0.18);
+}
+
+/* Headline figures glow very slightly arc-blue: the one place the cool colour
+   appears, so the eye lands on the numbers that matter. */
+.arc-figure {
+  text-shadow: 0 0 22px rgb(127 231 255 / 0.28);
+}
+
+/* History's All feed tags each row with the direction of the money; a thin
+   stripe down the left edge makes that readable while scrolling. */
+.card[data-tone='in'] {
+  box-shadow: inset 3px 0 0 #34d399;
+}
+.card[data-tone='out'] {
+  box-shadow: inset 3px 0 0 var(--color-indigo-500);
+}
+.card[data-tone='move'] {
+  box-shadow: inset 3px 0 0 var(--color-arc);
+}
